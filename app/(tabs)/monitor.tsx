@@ -4,6 +4,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import EmergencyStopBar from '../../components/EmergencyStopBar';
 import NotConnectedCard from '../../components/NotConnectedCard';
 import { useBluetooth } from '../../context/BluetoothContext';
+import { useLargeText } from '../../hooks/useLargeText';
 import {
   DEFAULT_FIRE_PARAMS,
   FIRE_LEVEL_FILL_COLOR,
@@ -84,6 +85,7 @@ export default function MonitorScreen() {
 }
 
 function TelemetryView({ telemetry: t, now }: { telemetry: Telemetry; now: number }) {
+  const largeText = useLargeText();
   const sim = t.source === 'sim';
   const ageMs = now - t.receivedAt;
   const stale = ageMs > STALE_AFTER_MS;
@@ -262,7 +264,7 @@ function TelemetryView({ telemetry: t, now }: { telemetry: Telemetry; now: numbe
               <Text style={styles.baseTitle}>
                 Valores base {sim ? '(simulados)' : '(informados pelo dispositivo)'}
               </Text>
-              <View style={styles.baseRow}>
+              <View style={[styles.baseRow, largeText && styles.baseRowStacked]}>
                 <BaseItem label="Esq" value={t.base_left} />
                 <BaseItem label="Centro" value={t.base_center} />
                 <BaseItem label="Dir" value={t.base_right} />
@@ -353,12 +355,13 @@ function SensorCard({
   delta?: number;
   params: FireParams;
 }) {
+  const largeText = useLargeText();
   const level = delta !== undefined ? classifyIntensity(delta, params) : null;
   const textColor = level ? FIRE_LEVEL_TEXT_COLOR[level] : '#4B5563';
   const pct = delta !== undefined ? Math.min((delta / Math.max(params.danger, 1)) * 100, 100) : 0;
   return (
     <View
-      style={styles.sensorCard}
+      style={[styles.sensorCard, largeText && styles.fullRow]}
       accessible
       accessibilityLabel={
         value === undefined || delta === undefined || !level
@@ -392,8 +395,9 @@ function SensorCard({
 }
 
 function BaseItem({ label, value }: { label: string; value: number }) {
+  const largeText = useLargeText();
   return (
-    <View style={styles.baseItem}>
+    <View style={[styles.baseItem, largeText && styles.baseItemStacked]}>
       <Text style={styles.baseLabel}>{label}:</Text>
       <Text style={styles.baseValue}>{value}</Text>
     </View>
@@ -409,8 +413,9 @@ function InfoItem({
   value: string;
   icon?: 'sync' | 'hand-left';
 }) {
+  const largeText = useLargeText();
   return (
-    <View style={styles.infoItem} accessible accessibilityLabel={`${label}: ${value}`}>
+    <View style={[styles.infoItem, largeText && styles.fullRow]} accessible accessibilityLabel={`${label}: ${value}`}>
       <Text style={styles.infoLabel}>{label}</Text>
       <View style={styles.infoValueContainer}>
         {icon && <Ionicons name={icon} size={18} color="#B91C1C" />}
@@ -506,6 +511,7 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
   },
   missingText: {
+    flexShrink: 1,
     fontSize: 15,
     color: '#4B5563',
     fontWeight: '600',
@@ -524,6 +530,7 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   calibratedText: {
+    flexShrink: 1,
     fontSize: 12,
     // #047857 sobre #ECFDF5: contraste 5,21:1
     color: '#047857',
@@ -570,6 +577,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   pumpStatusText: {
+    flexShrink: 1,
     fontSize: 18,
     fontWeight: '700',
     color: '#111827',
@@ -601,6 +609,7 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   fireLevelText: {
+    flexShrink: 1,
     fontSize: 14,
     fontWeight: '700',
     marginLeft: 8,
@@ -631,6 +640,10 @@ const styles = StyleSheet.create({
     padding: 10,
     borderRadius: 8,
     alignItems: 'center',
+  },
+  // Fonte ampliada: um cartão por linha, com a largura toda para o texto.
+  fullRow: {
+    flexBasis: '100%',
   },
   sensorHeader: {
     flexDirection: 'row',
@@ -694,6 +707,19 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
   },
+  baseRowStacked: {
+    flexDirection: 'column',
+    gap: 8,
+  },
+  baseItemStacked: {
+    flexGrow: 0,
+    flexShrink: 0,
+    flexBasis: 'auto',
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: 6,
+  },
   baseLabel: {
     fontSize: 12,
     color: '#4B5563',
@@ -730,6 +756,7 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   infoValue: {
+    flexShrink: 1,
     fontSize: 16,
     fontWeight: '600',
     color: '#111827',

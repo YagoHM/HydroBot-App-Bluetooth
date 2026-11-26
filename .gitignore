@@ -38,6 +38,9 @@ yarn-error.*
 
 app-example
 
+# configurações locais do assistente de código (não entram no repositório nem na build)
+.claude/
+
 # generated native folders
 /ios
 /android

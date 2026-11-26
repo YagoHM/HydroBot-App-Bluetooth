@@ -7,6 +7,7 @@ import FeedbackLine from '../../components/FeedbackLine';
 import NotConnectedCard from '../../components/NotConnectedCard';
 import { useBluetooth } from '../../context/BluetoothContext';
 import { useCommandFeedback } from '../../hooks/useCommandFeedback';
+import { useLargeText } from '../../hooks/useLargeText';
 import { useScreenReader } from '../../hooks/useScreenReader';
 import {
   LOW_WATER_PUMP_BLOCK,
@@ -27,6 +28,7 @@ const DIRECTIONS: Record<Direction, { icon: keyof typeof Ionicons.glyphMap; labe
 export default function ControlScreen() {
   const { isConnected, telemetry, isMockMode, emergency } = useBluetooth();
   const screenReader = useScreenReader();
+  const largeText = useLargeText();
   const modeFb = useCommandFeedback();
   const moveFb = useCommandFeedback();
   const pumpFb = useCommandFeedback();
@@ -115,8 +117,8 @@ export default function ControlScreen() {
           <>
             {/* Modo */}
             <View style={styles.card}>
-              <View style={styles.modeHeader}>
-                <View style={styles.modeInfo}>
+              <View style={[styles.modeHeader, largeText && styles.modeHeaderStacked]}>
+                <View style={[styles.modeInfo, largeText && styles.modeInfoStacked]}>
                   <Ionicons name={isAuto ? 'sync' : 'hand-left'} size={28} color="#B91C1C" />
                   <View style={styles.modeText}>
                     <Text style={styles.modeTitle} accessibilityRole="header">
@@ -175,7 +177,9 @@ export default function ControlScreen() {
                       accessibilityHint="Para apenas o deslocamento. Não desliga a bomba."
                     >
                       <Ionicons name="stop" size={24} color="#fff" />
-                      <Text style={styles.stopButtonText}>PARAR</Text>
+                      <Text style={styles.stopButtonText} numberOfLines={1}>
+                        PARAR
+                      </Text>
                     </TouchableOpacity>
                     {renderDirection('RIGHT')}
                   </View>
@@ -330,6 +334,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     flex: 1,
   },
+  modeHeaderStacked: {
+    flexDirection: 'column',
+    alignItems: 'stretch',
+  },
+  modeInfoStacked: {
+    flexGrow: 0,
+    flexShrink: 0,
+    flexBasis: 'auto',
+  },
   modeText: {
     marginLeft: 12,
     flex: 1,
@@ -370,6 +383,7 @@ const styles = StyleSheet.create({
   controlRow: {
     flexDirection: 'row',
     justifyContent: 'center',
+    alignItems: 'center',
     marginVertical: 6,
   },
   directionButton: {
@@ -386,8 +400,15 @@ const styles = StyleSheet.create({
     shadowRadius: 4,
     elevation: 4,
   },
+  // Cresce com a fonte para "PARAR" ficar inteiro; na escala 1 mantém 70 × 70.
   stopButton: {
     backgroundColor: '#374151',
+    width: 'auto',
+    height: 'auto',
+    minWidth: 70,
+    minHeight: 70,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
   },
   stopButtonText: {
     color: '#fff',

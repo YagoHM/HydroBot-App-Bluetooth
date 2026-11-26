@@ -11,6 +11,7 @@ const BASE = process.argv[3] ?? 'http://localhost:8090';
 const PROFILE = path.join(process.env.TEMP ?? path.resolve('.'), 'hb-verify-profile');
 const W = 390;
 const H = 844;
+const VERSION = JSON.parse(fs.readFileSync(new URL('../../app.json', import.meta.url), 'utf8')).expo.version;
 
 const EXTRA = `
 window.__label = (l) => [...document.querySelectorAll('[aria-label="' + l + '"]')].filter(__vis1);
@@ -332,10 +333,10 @@ try {
 
   // ── Regressão de I1, I2, I4, I6, E4 e foco dos modais ──
   await check('I1', '"Configurar sensores" navega para Configurações', `__tab('Controle'); await __sleep(300); __click('Configurar sensores'); await __sleep(600); return [location.pathname, __vis().includes('SENSORES DE FOGO (AVANÇADO)')];`, ['/settings', true]);
-  await check('I2', '"Sobre o HydroBot" abre o modal', `__scrollTo('Sobre o HydroBot', 'center'); __click('Sobre o HydroBot'); await __sleep(500); return __vis().includes('Versão 1.0.0 — HydroBot Controller.');`, true);
-  await check('I6', 'Modal com fundo claro', `return [...document.querySelectorAll('div')].filter(d => getComputedStyle(d).borderTopLeftRadius === '16px' && d.innerText.includes('Versão 1.0.0 —')).map(d => getComputedStyle(d).backgroundColor)[0];`, 'rgb(255, 255, 255)');
+  await check('I2', '"Sobre o HydroBot" abre o modal', `__scrollTo('Sobre o HydroBot', 'center'); __click('Sobre o HydroBot'); await __sleep(500); return __vis().includes('Versão ${VERSION} — HydroBot Controller.');`, true);
+  await check('I6', 'Modal com fundo claro', `return [...document.querySelectorAll('div')].filter(d => getComputedStyle(d).borderTopLeftRadius === '16px' && d.innerText.includes('Versão ${VERSION} —')).map(d => getComputedStyle(d).backgroundColor)[0];`, 'rgb(255, 255, 255)');
   await run(`__click('OK'); await __sleep(400); return 1;`);
-  await check('M2', 'Sobre: foco sai e volta ao controle de origem', `const el = __label('Sobre o HydroBot, versão 1.0.0')[0]; el.focus(); el.click(); await __sleep(600); const out = document.activeElement !== el; __click('OK'); await __sleep(700); return [out, document.activeElement === el];`, [true, true]);
+  await check('M2', 'Sobre: foco sai e volta ao controle de origem', `const el = __label('Sobre o HydroBot, versão ${VERSION}')[0]; el.focus(); el.click(); await __sleep(600); const out = document.activeElement !== el; __click('OK'); await __sleep(700); return [out, document.activeElement === el];`, [true, true]);
   await check('M4', 'Reiniciar: foco sai e volta ao botão', `const el = __restartBtn(); el.focus(); el.click(); await __sleep(600); const out = document.activeElement !== el; __click('Cancelar'); await __sleep(700); return [out, document.activeElement === el];`, [true, true]);
   await check('I4', 'Texto explicativo de Conexão sem corte', `__tab('Conexão'); await __sleep(300); __click('Desconectar'); await __sleep(500); const el = __find('Busque o HydroBot simulado para testar a interface sem o robô.'); return el.scrollHeight <= el.clientHeight + 1;`, true);
   await shot('conexao-desconectado');

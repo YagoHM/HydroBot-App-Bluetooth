@@ -61,11 +61,19 @@ export default function HomeScreen() {
           keyboardShouldPersistTaps="handled"
         >
           <View style={styles.connectedCard}>
-            <Ionicons
-              name={simulated ? 'flask' : 'checkmark-circle'}
-              size={64}
-              color={simulated ? '#B45309' : '#047857'}
-            />
+            {/* Decorativo: o título já informa o estado. A View esconde o ícone do TalkBack. */}
+            <View
+              collapsable={false}
+              importantForAccessibility="no-hide-descendants"
+              accessibilityElementsHidden
+              aria-hidden
+            >
+              <Ionicons
+                name={simulated ? 'flask' : 'checkmark-circle'}
+                size={64}
+                color={simulated ? '#B45309' : '#047857'}
+              />
+            </View>
             <Text
               style={[styles.connectedTitle, simulated && styles.connectedTitleSim]}
               accessibilityRole="header"
