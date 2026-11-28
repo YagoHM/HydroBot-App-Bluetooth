@@ -10,6 +10,8 @@ O aplicativo reúne autenticação local, conexão, controle, monitoramento, con
 > git clone -b ihc-v3-ajustes https://github.com/YagoHM/HydroBot-App-Bluetooth.git
 > ```
 
+- [Baixar e instalar o APK Android](#baixar-e-instalar-no-android)
+- [Assistir ao tour do aplicativo para IHC](https://www.youtube.com/watch?v=YQOPEHdqz9I)
 - Site do projeto: <https://hydrobot-six.vercel.app/>
 - Relatório técnico do estado atual do app: [`RELATORIO_ATUAL_APP_HYDROBOT.md`](RELATORIO_ATUAL_APP_HYDROBOT.md)
 
@@ -20,6 +22,7 @@ O aplicativo reúne autenticação local, conexão, controle, monitoramento, con
 - [Tecnologias](#tecnologias)
 - [Funcionalidades atuais](#funcionalidades-atuais)
 - [Galeria de telas](#galeria-de-telas)
+- [Baixar e instalar no Android](#baixar-e-instalar-no-android)
 - [Como executar](#como-executar)
 - [Roteiro para experimentar a simulação](#roteiro-para-experimentar-a-simulação)
 - [Estrutura do projeto](#estrutura-do-projeto)
@@ -114,13 +117,25 @@ Capturas de 7 de outubro de 2026, feitas no Android com o **Modo de Simulação 
 
 ---
 
+## Baixar e instalar no Android
+
+A versão **1.1.0** da entrega de IHC corresponde ao [commit `917a921`](https://github.com/YagoHM/HydroBot-App-Bluetooth/commit/917a9218bc1b909fa7f636d0bcc8cb6b7841f07a).
+
+1. Abra a [release `v1.1.0-ihc`](https://github.com/YagoHM/HydroBot-App-Bluetooth/releases/tag/v1.1.0-ihc) e, em **Assets**, baixe [`HydroBot-V3-1.1.0-Android.apk`](https://github.com/YagoHM/HydroBot-App-Bluetooth/releases/download/v1.1.0-ihc/HydroBot-V3-1.1.0-Android.apk).
+2. No Android, abra o arquivo baixado e siga a confirmação de instalação. Se o sistema solicitar autorização para instalar pela origem que abriu o arquivo, confirme que o APK veio da release deste repositório e autorize apenas essa origem durante a instalação.
+3. Abra o **HydroBot**, crie uma conta local com dados de teste e confira o indicador **Simulação · conectado**. Siga o [roteiro de simulação](#roteiro-para-experimentar-a-simulação).
+
+O APK é um instalador para Android. Em um Mac com Android Studio, é possível experimentar a simulação arrastando o APK para um [emulador Android compatível](https://developer.android.com/studio/run/emulator-install-add-files). No iPhone, o [tour do aplicativo](https://www.youtube.com/watch?v=YQOPEHdqz9I) apresenta os fluxos da versão Android.
+
+---
+
 ## Como executar
 
 ### Pré-requisitos
 
 - [Node.js](https://nodejs.org/) 22 (verificado com 22.19; o comando `npm test` exige o suporte a TypeScript do Node 22).
 - npm.
-- Para o Android: uma **build nativa** do app, pois o módulo BLE (`react-native-ble-plx`) não faz parte do **Expo Go**. A execução no Expo Go não foi verificada.
+- Para executar o projeto pelo código-fonte no Android, gere uma **build nativa**. O módulo BLE (`react-native-ble-plx`) requer essa build.
 
 ### Instalação
 
@@ -150,7 +165,7 @@ Ou gere um APK pelo EAS. Esse caminho requer a EAS CLI e acesso à conta Expo do
 eas build --platform android --profile preview
 ```
 
-O `eas.json` também define os perfis `development` (dev client) e `production`. Nenhum link de APK é distribuído neste repositório.
+O `eas.json` também define os perfis `development` (dev client) e `production`. Para instalar a versão de IHC, use o [APK publicado na release](#baixar-e-instalar-no-android).
 
 ---
 
@@ -217,7 +232,7 @@ node scripts/verificacao-web/verify.mjs saida-verificacao http://localhost:8090
 
 Detalhes no [relatório técnico](RELATORIO_ATUAL_APP_HYDROBOT.md).
 
-**Testes manuais no Android:** a equipe relatou testes do app instalado no Android em **Modo de Simulação**, incluindo TalkBack, fontes ampliadas, botões de navegação do sistema e os fluxos do aplicativo. Aparelho, versão do Android e build utilizada não foram registrados. Esses testes não envolveram o robô físico.
+**Retestes manuais da versão 1.1.0:** a equipe testou a interface em **Modo de Simulação** em um Samsung Galaxy S26 Ultra com Android 17 e One UI 9.0. Os retestes cobriram o teclado em Ajustes, a fonte ampliada, a legibilidade das abas e a navegação com TalkBack. O [tour para IHC](https://www.youtube.com/watch?v=YQOPEHdqz9I) complementa o registro com os fluxos de uso e os três resultados simulados da parada de emergência. A integração física permanece como etapa futura.
 
 ---
 

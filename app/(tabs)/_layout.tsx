@@ -8,7 +8,7 @@ import EmergencyModal from '../../components/EmergencyModal';
 import HeaderTitle from '../../components/HeaderTitle';
 import NoticeHost from '../../components/NoticeHost';
 import { useBluetooth } from '../../context/BluetoothContext';
-import { tabBarHeight } from '../../utils/layoutMetrics';
+import { tabBarHeight, tabLabelMaxScale } from '../../utils/layoutMetrics';
 
 function RestartButton() {
   const { restartApp } = useBluetooth();
@@ -34,7 +34,10 @@ function RestartButton() {
         }}
       >
         <Ionicons name="reload" size={20} color="#fff" />
-        <Text style={{ color: '#fff', marginLeft: 4, fontSize: 12, fontWeight: '600' }}>
+        <Text
+          maxFontSizeMultiplier={1.4}
+          style={{ color: '#fff', marginLeft: 4, fontSize: 12, fontWeight: '600' }}
+        >
           Reiniciar
         </Text>
       </TouchableOpacity>
@@ -53,14 +56,19 @@ function RestartButton() {
   );
 }
 
+const TAB_COUNT = 4;
+
 /**
- * Rótulo da aba em uma linha: com fonte ampliada o texto é reduzido só o
- * necessário para caber inteiro na largura da aba, em vez de virar "Conex…" (M2).
+ * Rótulo da aba em uma linha. A fonte acompanha a escala do sistema até o
+ * maior tamanho que ainda cabe inteiro na aba; `adjustsFontSizeToFit` fica
+ * como reserva para fontes de sistema mais largas.
  */
 function TabLabel({ color, children }: { color: string; children: string }) {
+  const { width } = useWindowDimensions();
   return (
     <Text
       numberOfLines={1}
+      maxFontSizeMultiplier={tabLabelMaxScale(width, TAB_COUNT)}
       adjustsFontSizeToFit
       minimumFontScale={0.5}
       // minHeight/flexShrink: impede que a aba comprima o rótulo e corte letras como "ç" e "g"
@@ -75,7 +83,8 @@ export default function TabLayout() {
   const insets = useSafeAreaInsets();
   // fontScale muda quando o usuário altera a fonte do sistema com o app aberto:
   // a barra é recalculada e renderizada de novo (C3/M2).
-  const { fontScale } = useWindowDimensions();
+  const { fontScale, width } = useWindowDimensions();
+  const labelScale = Math.min(fontScale, tabLabelMaxScale(width, TAB_COUNT));
 
   return (
     <>
@@ -99,7 +108,7 @@ export default function TabLayout() {
             borderTopWidth: 1,
             borderTopColor: '#E5E7EB',
             // Altura suficiente para ícone + rótulo sem corte; insets evitam a barra do sistema
-            height: tabBarHeight(fontScale, insets.bottom),
+            height: tabBarHeight(labelScale, insets.bottom),
             paddingBottom: 10 + insets.bottom,
             paddingTop: 6,
           },

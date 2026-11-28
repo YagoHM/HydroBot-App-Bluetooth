@@ -1,7 +1,9 @@
 import { Ionicons } from "../../components/Icon";
 import { useBottomTabBarHeight } from "@react-navigation/bottom-tabs";
+import Constants from "expo-constants";
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import {
+  Platform,
   ScrollView,
   StyleSheet,
   Switch,
@@ -9,9 +11,10 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import AppModal, { AppModalButton } from "../../components/AppModal";
 import FeedbackLine from "../../components/FeedbackLine";
-import ParamField from "../../components/ParamField";
+import ParamField, { type ParamFieldTarget } from "../../components/ParamField";
 import SliderSetting from "../../components/SliderSetting";
 import { announce, useBluetooth, type SimFailure } from "../../context/BluetoothContext";
 import { useCommandFeedback } from "../../hooks/useCommandFeedback";
@@ -50,6 +53,9 @@ const FAILURES: { key: SimFailure; label: string }[] = [
   { key: "all", label: "Todos os comandos" },
 ];
 
+/** Versão definida em app.json, a mesma gravada no APK. */
+const APP_VERSION = Constants.expoConfig?.version ?? "indisponível";
+
 const HELP_TEXT =
   "Conexão: busque e conecte ao HydroBot por Bluetooth Low Energy (BLE). No Modo de Simulação, conecte ao dispositivo simulado.\n\n" +
   "Controle manual: mantenha uma seta pressionada para mover; ao soltar, o app envia Parar. Com leitor de tela, toque duas vezes na seta e use Parar movimento.\n\n" +
@@ -86,46 +92,73 @@ export default function SettingsScreen() {
   const contentRef = useRef<View>(null);
   const scrollYRef = useRef(0);
   const viewportRef = useRef(0);
-  const focusedCardRef = useRef<any>(null);
+  const focusedFieldRef = useRef<ParamFieldTarget | null>(null);
+  const scrollTimersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
   const tabBar = useBottomTabBarHeight();
-  const overlap = keyboardOverlap(useKeyboardHeight(), tabBar);
+  const insets = useSafeAreaInsets();
+  // Android 11+: a altura informada para o teclado não inclui a barra de navegação.
+  const systemBarInset =
+    Platform.OS === "android" && Number(Platform.Version) >= 30 ? insets.bottom : 0;
+  const overlap = keyboardOverlap(useKeyboardHeight(), tabBar, systemBarInset);
   const overlapRef = useRef(overlap);
 
   const ensureFocusedVisible = useCallback(() => {
-    const card = focusedCardRef.current;
+    const field = focusedFieldRef.current;
     const content = contentRef.current;
-    if (!card || !content) return;
+    if (!field?.card || !field.row || !content) return;
+    const { card, row } = field;
     card.measureLayout(
       content,
       (_x: number, y: number, _w: number, h: number) => {
-        const target = scrollTargetForItem({
-          itemTop: y,
-          itemHeight: h,
-          scrollY: scrollYRef.current,
-          viewportHeight: viewportRef.current,
-          overlap: overlapRef.current,
-        });
-        if (target !== null) scrollRef.current?.scrollTo({ y: target, animated: true });
+        row.measureLayout(
+          content,
+          (_rowX: number, rowY: number) => {
+            const target = scrollTargetForItem({
+              itemTop: y,
+              itemHeight: h,
+              priorityTop: rowY,
+              scrollY: scrollYRef.current,
+              viewportHeight: viewportRef.current,
+              overlap: overlapRef.current,
+            });
+            if (target !== null) scrollRef.current?.scrollTo({ y: target, animated: true });
+          },
+          () => {},
+        );
       },
       () => {},
     );
   }, []);
 
+  const clearScrollTimers = useCallback(() => {
+    scrollTimersRef.current.forEach(clearTimeout);
+    scrollTimersRef.current = [];
+  }, []);
+
+  // O Android limita a rolagem à altura que o conteúdo tem naquele instante.
+  // Por isso mede depois que o espaço do teclado entra no layout e confere de
+  // novo em seguida; a segunda passada não faz nada se o campo já estiver visível.
+  const scheduleEnsureVisible = useCallback(() => {
+    clearScrollTimers();
+    scrollTimersRef.current = [80, 400].map((ms) => setTimeout(ensureFocusedVisible, ms));
+  }, [clearScrollTimers, ensureFocusedVisible]);
+
+  useEffect(() => clearScrollTimers, [clearScrollTimers]);
+
   useEffect(() => {
     overlapRef.current = overlap;
-    if (overlap > 0) ensureFocusedVisible();
-  }, [overlap, ensureFocusedVisible]);
+    if (overlap > 0) scheduleEnsureVisible();
+  }, [overlap, scheduleEnsureVisible]);
 
   const handleFieldFocus = useCallback(
-    (card: any) => {
-      focusedCardRef.current = card;
-      // aguarda o teclado abrir/o cartão crescer antes de medir
-      setTimeout(ensureFocusedVisible, 60);
+    (field: ParamFieldTarget) => {
+      focusedFieldRef.current = field;
+      scheduleEnsureVisible();
     },
-    [ensureFocusedVisible],
+    [scheduleEnsureVisible],
   );
-  const handleFieldBlur = useCallback((card: any) => {
-    if (focusedCardRef.current === card) focusedCardRef.current = null;
+  const handleFieldBlur = useCallback((field: ParamFieldTarget) => {
+    if (focusedFieldRef.current?.card === field.card) focusedFieldRef.current = null;
   }, []);
 
   const telemetryParams: FireParams | null =
@@ -211,6 +244,10 @@ export default function SettingsScreen() {
         }}
         onLayout={(e) => {
           viewportRef.current = e.nativeEvent.layout.height;
+        }}
+        // Espaço do teclado ou mensagem nova já no layout: reposiciona o campo.
+        onContentSizeChange={() => {
+          if (focusedFieldRef.current) scheduleEnsureVisible();
         }}
       >
         <View ref={contentRef} collapsable={false} style={styles.content}>
@@ -485,16 +522,16 @@ export default function SettingsScreen() {
                   returnFocusRef: aboutRef,
                   title: "Sobre o HydroBot",
                   message:
-                    "Versão 1.0.0 — HydroBot Controller.\n\nControle do robô por Bluetooth Low Energy (BLE), com Modo de Simulação para testar a interface sem o robô.",
+                    `Versão ${APP_VERSION} — HydroBot Controller.\n\nControle do robô por Bluetooth Low Energy (BLE), com Modo de Simulação para testar a interface sem o robô.`,
                 })
               }
               accessibilityRole="button"
-              accessibilityLabel="Sobre o HydroBot, versão 1.0.0"
+              accessibilityLabel={`Sobre o HydroBot, versão ${APP_VERSION}`}
             >
               <Ionicons name="information-circle" size={24} color="#B91C1C" />
               <View style={styles.infoText}>
                 <Text style={styles.infoTitle}>Sobre o HydroBot</Text>
-                <Text style={styles.infoValue}>Versão 1.0.0</Text>
+                <Text style={styles.infoValue}>Versão {APP_VERSION}</Text>
               </View>
               <Ionicons name="chevron-forward" size={20} color="#6B7280" />
             </TouchableOpacity>
@@ -645,6 +682,7 @@ const styles = StyleSheet.create({
     backgroundColor: "#B91C1C",
   },
   chipText: {
+    flexShrink: 1,
     fontSize: 14,
     fontWeight: "600",
     color: "#B91C1C",

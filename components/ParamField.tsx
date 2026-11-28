@@ -15,6 +15,13 @@ const TELEMETRY_KEY: Record<FireParamKey, 'fire_thresh' | 'fire_ideal' | 'fire_d
   danger: 'fire_danger',
 };
 
+/** Partes do campo que a tela mede para mantê-lo acima do teclado. */
+export interface ParamFieldTarget {
+  card: View | null;
+  /** Linha com a caixa de texto e o botão Aplicar. */
+  row: View | null;
+}
+
 interface Props {
   paramKey: FireParamKey;
   command: string;
@@ -26,8 +33,8 @@ interface Props {
   editable: boolean;
   onConfirmed: (key: FireParamKey, value: number) => void;
   /** Campo recebeu foco ou o cartão mudou de tamanho com o foco nele (C1). */
-  onFieldFocus?: (card: any) => void;
-  onFieldBlur?: (card: any) => void;
+  onFieldFocus?: (field: ParamFieldTarget) => void;
+  onFieldBlur?: (field: ParamFieldTarget) => void;
 }
 
 /**
@@ -53,6 +60,7 @@ export default function ParamField({
   const [showErrors, setShowErrors] = useState(false);
   const inputRef = useRef<TextInput>(null);
   const cardRef = useRef<View>(null);
+  const rowRef = useRef<View>(null);
   const focusedRef = useRef(false);
   const fb = useCommandFeedback();
   const { min, max } = FIRE_PARAM_RANGES[paramKey];
@@ -109,7 +117,7 @@ export default function ParamField({
       style={styles.card}
       // Mensagem de erro/resultado mudou o tamanho: mantém o cartão visível acima do teclado.
       onLayout={() => {
-        if (focusedRef.current) onFieldFocus?.(cardRef.current);
+        if (focusedRef.current) onFieldFocus?.({ card: cardRef.current, row: rowRef.current });
       }}
     >
       <View style={styles.header}>
@@ -118,7 +126,7 @@ export default function ParamField({
           {title}
         </Text>
       </View>
-      <View style={styles.row}>
+      <View ref={rowRef} collapsable={false} style={styles.row}>
         <TextInput
           ref={inputRef}
           style={[styles.input, error && styles.inputError, !editable && styles.inputDisabled]}
@@ -129,12 +137,12 @@ export default function ParamField({
           }}
           onFocus={() => {
             focusedRef.current = true;
-            onFieldFocus?.(cardRef.current);
+            onFieldFocus?.({ card: cardRef.current, row: rowRef.current });
           }}
           onBlur={() => {
             focusedRef.current = false;
             setShowErrors(true);
-            onFieldBlur?.(cardRef.current);
+            onFieldBlur?.({ card: cardRef.current, row: rowRef.current });
           }}
           onSubmitEditing={apply}
           keyboardType="number-pad"
