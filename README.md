@@ -4,7 +4,7 @@ Aplicativo móvel do **HydroBot**, plataforma robótica para combate inicial a i
 
 O aplicativo reúne autenticação local, conexão, controle, monitoramento, configurações e parada de emergência. Nesta etapa, ele foi avaliado no **Modo de Simulação**, sem o robô físico. Por acordo com o professor, a fabricação, a integração e os ensaios do hardware V3 são uma etapa futura.
 
-> **Versão documentada:** branch [`ihc-v3-ajustes`](https://github.com/YagoHM/HydroBot-App-Bluetooth/tree/ihc-v3-ajustes). A branch `master` contém uma versão anterior do aplicativo, sem os ajustes descritos aqui. Para obter esta versão:
+> **Versão documentada:** branch [`ihc-v3-ajustes`](https://github.com/YagoHM/HydroBot-App-Bluetooth/tree/ihc-v3-ajustes). A versão da entrega de IHC está disponível nas branches master e ihc-v3-ajustes. O APK publicado corresponde ao commit 917a921.
 >
 > ```bash
 > git clone -b ihc-v3-ajustes https://github.com/YagoHM/HydroBot-App-Bluetooth.git
